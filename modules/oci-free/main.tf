@@ -98,18 +98,36 @@ data "oci_identity_availability_domain" "ad" {
 locals {
   availability_domain = var.availability_domain != null ? var.availability_domain : data.oci_identity_availability_domain.ad[0].name
 
-  caddyfile_par_url  = oci_objectstorage_preauthrequest.caddyfile.full_path
-  compose_par_url    = oci_objectstorage_preauthrequest.compose.full_path
-  dockerfile_par_url = oci_objectstorage_preauthrequest.dockerfile.full_path
+  deploy_files = {
+    caddyfile = {
+      src  = "${path.module}/../../app/Caddyfile"
+      key  = "deploy/Caddyfile"
+      par  = "deploy-caddyfile-1w"
+      dest = "/opt/app/Caddyfile"
+    }
+    compose = {
+      src  = "${path.module}/../../app/compose.yaml"
+      key  = "deploy/compose.yaml"
+      par  = "deploy-compose-1w"
+      dest = "/opt/app/compose.yaml"
+    }
+    dockerfile = {
+      src  = "${path.module}/../../app/caddy/Dockerfile"
+      key  = "deploy/caddy/Dockerfile"
+      par  = "deploy-dockerfile-1w"
+      dest = "/opt/app/caddy/Dockerfile"
+    }
+  }
 
-  init_script = join("\n", [
+  init_script = join("\n", concat([
     file("${path.module}/../../scripts/init.sh"),
     "mkdir -p /opt/app/caddy",
-    "curl -fsSL \"${local.caddyfile_par_url}\" -o /opt/app/Caddyfile",
-    "curl -fsSL \"${local.compose_par_url}\" -o /opt/app/compose.yaml",
-    "curl -fsSL \"${local.dockerfile_par_url}\" -o /opt/app/caddy/Dockerfile",
+  ], [
+    for k, v in local.deploy_files :
+    "curl -fsSL \"${oci_objectstorage_preauthrequest.this[k].full_path}\" -o ${v.dest}"
+  ], [
     "chown -R opc:opc /opt/app",
-  ])
+  ]))
 }
 
 data "oci_core_images" "oracle_linux" {
@@ -185,6 +203,8 @@ resource "oci_core_public_ip" "this" {
   private_ip_id  = data.oci_core_private_ips.this.private_ips[0].id
 }
 
+resource "time_static" "par_expiry" {}
+
 data "oci_objectstorage_namespace" "this" {
   compartment_id = var.compartment_ocid
 }
@@ -198,52 +218,50 @@ resource "oci_objectstorage_bucket" "this" {
   storage_tier   = "Standard"
 }
 
-resource "time_static" "par_expiry" {}
-
-resource "oci_objectstorage_object" "caddyfile" {
+resource "oci_objectstorage_object" "this" {
+  for_each  = local.deploy_files
   bucket    = oci_objectstorage_bucket.this.name
   namespace = data.oci_objectstorage_namespace.this.namespace
-  object    = "deploy/Caddyfile"
-  content   = file("${path.module}/../../app/Caddyfile")
+  object    = each.value.key
+  content   = file(each.value.src)
 }
 
-resource "oci_objectstorage_object" "compose" {
-  bucket    = oci_objectstorage_bucket.this.name
-  namespace = data.oci_objectstorage_namespace.this.namespace
-  object    = "deploy/compose.yaml"
-  content   = file("${path.module}/../../app/compose.yaml")
-}
-
-resource "oci_objectstorage_object" "dockerfile" {
-  bucket    = oci_objectstorage_bucket.this.name
-  namespace = data.oci_objectstorage_namespace.this.namespace
-  object    = "deploy/caddy/Dockerfile"
-  content   = file("${path.module}/../../app/caddy/Dockerfile")
-}
-
-resource "oci_objectstorage_preauthrequest" "caddyfile" {
-  bucket       = oci_objectstorage_bucket.this.name
-  namespace    = data.oci_objectstorage_namespace.this.namespace
-  object_name  = "deploy/Caddyfile"
-  name         = "deploy-caddyfile-1w"
-  access_type  = "ObjectRead"
+resource "oci_objectstorage_preauthrequest" "this" {
+  for_each    = local.deploy_files
+  bucket      = oci_objectstorage_object.this[each.key].bucket
+  namespace   = oci_objectstorage_object.this[each.key].namespace
+  object_name = oci_objectstorage_object.this[each.key].object
+  name        = each.value.par
+  access_type = "ObjectRead"
   time_expires = timeadd(time_static.par_expiry.rfc3339, "168h")
 }
 
-resource "oci_objectstorage_preauthrequest" "compose" {
-  bucket       = oci_objectstorage_bucket.this.name
-  namespace    = data.oci_objectstorage_namespace.this.namespace
-  object_name  = "deploy/compose.yaml"
-  name         = "deploy-compose-1w"
-  access_type  = "ObjectRead"
-  time_expires = timeadd(time_static.par_expiry.rfc3339, "168h")
+moved {
+  from = oci_objectstorage_object.caddyfile
+  to   = oci_objectstorage_object.this["caddyfile"]
 }
 
-resource "oci_objectstorage_preauthrequest" "dockerfile" {
-  bucket       = oci_objectstorage_bucket.this.name
-  namespace    = data.oci_objectstorage_namespace.this.namespace
-  object_name  = "deploy/caddy/Dockerfile"
-  name         = "deploy-dockerfile-1w"
-  access_type  = "ObjectRead"
-  time_expires = timeadd(time_static.par_expiry.rfc3339, "168h")
+moved {
+  from = oci_objectstorage_object.compose
+  to   = oci_objectstorage_object.this["compose"]
+}
+
+moved {
+  from = oci_objectstorage_object.dockerfile
+  to   = oci_objectstorage_object.this["dockerfile"]
+}
+
+moved {
+  from = oci_objectstorage_preauthrequest.caddyfile
+  to   = oci_objectstorage_preauthrequest.this["caddyfile"]
+}
+
+moved {
+  from = oci_objectstorage_preauthrequest.compose
+  to   = oci_objectstorage_preauthrequest.this["compose"]
+}
+
+moved {
+  from = oci_objectstorage_preauthrequest.dockerfile
+  to   = oci_objectstorage_preauthrequest.this["dockerfile"]
 }
