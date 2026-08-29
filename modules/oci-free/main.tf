@@ -198,6 +198,8 @@ resource "oci_objectstorage_bucket" "this" {
   storage_tier   = "Standard"
 }
 
+resource "time_static" "par_expiry" {}
+
 resource "oci_objectstorage_object" "caddyfile" {
   bucket    = oci_objectstorage_bucket.this.name
   namespace = data.oci_objectstorage_namespace.this.namespace
@@ -225,7 +227,7 @@ resource "oci_objectstorage_preauthrequest" "caddyfile" {
   object_name  = "deploy/Caddyfile"
   name         = "deploy-caddyfile-1w"
   access_type  = "ObjectRead"
-  time_expires = timeadd(timestamp(), "168h")
+  time_expires = timeadd(time_static.par_expiry.rfc3339, "168h")
 }
 
 resource "oci_objectstorage_preauthrequest" "compose" {
@@ -234,7 +236,7 @@ resource "oci_objectstorage_preauthrequest" "compose" {
   object_name  = "deploy/compose.yaml"
   name         = "deploy-compose-1w"
   access_type  = "ObjectRead"
-  time_expires = timeadd(timestamp(), "168h")
+  time_expires = timeadd(time_static.par_expiry.rfc3339, "168h")
 }
 
 resource "oci_objectstorage_preauthrequest" "dockerfile" {
@@ -243,5 +245,5 @@ resource "oci_objectstorage_preauthrequest" "dockerfile" {
   object_name  = "deploy/caddy/Dockerfile"
   name         = "deploy-dockerfile-1w"
   access_type  = "ObjectRead"
-  time_expires = timeadd(timestamp(), "168h")
+  time_expires = timeadd(time_static.par_expiry.rfc3339, "168h")
 }
