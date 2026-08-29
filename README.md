@@ -10,7 +10,7 @@ Resources deployed by the `oci-free` module:
 - **Public subnet** (`10.0.0.0/24`) that allows public IPs on the VNIC.
 - **ARM VM** (`VM.Standard.A1.Flex`, Always-Free shape) running Oracle Linux 9.
   - On first boot, `cloud-init` runs `scripts/init.sh`, which installs Docker Engine and the Compose plugin.
-  - The Caddy `Caddyfile`, `compose.yaml`, and `caddy/Dockerfile` are uploaded to the bucket and fetched into `/opt/app` on the VM via short-lived **preauthenticated requests** (PARs, 7-day expiry).
+  - The `apps/caddy/` files (Caddyfile, compose.yaml, Dockerfile) are uploaded to the bucket and fetched into `/opt/apps/caddy` on the VM via short-lived **preauthenticated requests** (PARs, 7-day expiry).
 - **Reserved public IP** (static) attached to the VM's VNIC. Point your DNS at this address.
 - **Object Storage bucket** (`Standard` tier, free 10 GB) holding the deployment files.
 
@@ -92,20 +92,39 @@ Key variables (see `variables.tf` and `terraform.tfvars.example` for all default
 
 ## App deployment (optional)
 
-The `app/` directory contains a Docker Compose stack with Caddy as a reverse proxy using DuckDNS for automatic TLS.
+The `apps/caddy/` directory contains the Caddy reverse proxy (deployed to `/opt/apps/caddy` on the VM) using DuckDNS for automatic TLS. It uses the `caddy-docker-proxy` plugin, so routes are discovered automatically from Docker labels of other containers — no need to edit the `Caddyfile` when you add an app.
 
 1. Copy and fill the environment file:
    ```bash
-   cp app/.env.example app/.env
+   cp apps/caddy/.env.example apps/caddy/.env
    ```
    Set `DUCKDNS_DOMAIN` and `DUCKDNS_TOKEN`.
 
-2. The `Caddyfile` issues a wildcard cert via the DuckDNS DNS challenge and proxies `snapspli-api.<domain>` to `api:3000`. Adjust the host/routes for your own services.
-
-3. On the VM, run the stack from `/opt/app`:
+2. On the VM, run the proxy from `/opt/apps/caddy`:
    ```bash
-   cd /opt/app && docker compose up -d
+   cd /opt/apps/caddy && docker compose up -d
    ```
+
+### Adding an app (own IaC)
+
+Each app is deployed by its own infrastructure (separate repo/module). To expose it through Caddy, join the shared `appnet` network and label the service:
+
+```yaml
+services:
+  miapp:
+    image: your-app:latest
+    networks:
+      - appnet
+    labels:
+      caddy: "miapp.${DUCKDNS_DOMAIN}"
+      caddy.reverse_proxy: "{{upstreams 8080}}"
+networks:
+  appnet:
+    name: appnet
+    external: true
+```
+
+Caddy issues the TLS certificate (DuckDNS DNS challenge) and proxies `miapp.<domain>` to the app automatically.
 
 ## Always-Free notes
 

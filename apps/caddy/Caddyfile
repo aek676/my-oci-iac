@@ -1,0 +1,9 @@
+{
+    email tu-email@ejemplo.com
+    acme_dns duckdns {env.DUCKDNS_TOKEN}
+}
+
+# Las rutas por app las genera caddy-docker-proxy a partir de labels Docker.
+# Cada app despliega con su propio IaC, se une a la red "appnet" y se etiqueta:
+#   caddy: "miapp.${DUCKDNS_DOMAIN}"
+#   caddy.reverse_proxy: "{{upstreams 8080}}"
