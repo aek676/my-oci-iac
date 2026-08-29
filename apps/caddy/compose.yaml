@@ -1,16 +1,19 @@
 services:
   caddy:
-    build: ./caddy
+    build: .
     ports:
       - "80:80"
       - "443:443"
     volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     environment:
       - DUCKDNS_DOMAIN
       - DUCKDNS_TOKEN
+      - CADDY_DOCKER_CADDYFILE_PATH=/etc/caddy/Caddyfile
+      - CADDY_INGRESS_NETWORKS=appnet
     restart: unless-stopped
     networks:
       - appnet

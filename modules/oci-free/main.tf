@@ -108,36 +108,26 @@ data "oci_identity_availability_domain" "ad" {
 locals {
   availability_domain = var.availability_domain != null ? var.availability_domain : data.oci_identity_availability_domain.ad[0].name
 
+  apps_root = "${path.module}/../../apps"
+
   deploy_files = {
-    caddyfile = {
-      src  = "${path.module}/../../app/Caddyfile"
-      key  = "deploy/Caddyfile"
-      par  = "deploy-caddyfile-1w"
-      dest = "/opt/app/Caddyfile"
-    }
-    compose = {
-      src  = "${path.module}/../../app/compose.yaml"
-      key  = "deploy/compose.yaml"
-      par  = "deploy-compose-1w"
-      dest = "/opt/app/compose.yaml"
-    }
-    dockerfile = {
-      src  = "${path.module}/../../app/caddy/Dockerfile"
-      key  = "deploy/caddy/Dockerfile"
-      par  = "deploy-dockerfile-1w"
-      dest = "/opt/app/caddy/Dockerfile"
-    }
+    for f in fileset(local.apps_root, "**/*") :
+    f => {
+      src  = "${local.apps_root}/${f}"
+      key  = "deploy/${f}"
+      par  = "deploy-${sha1(f)}-1w"
+      dest = "/opt/apps/${f}"
+    } if basename(f) != ".env"
   }
 
-  init_script = join("\n", concat([
-    file("${path.module}/../../scripts/init.sh"),
-    "mkdir -p /opt/app/caddy",
-  ], [
-    for k, v in local.deploy_files :
-    "curl -fsSL \"${oci_objectstorage_preauthrequest.this[k].full_path}\" -o ${v.dest}"
-  ], [
-    "chown -R opc:opc /opt/app",
-  ]))
+  init_script = join("\n", concat(
+    [file("${path.module}/../../scripts/init.sh")],
+    [
+      for f, v in local.deploy_files :
+      "mkdir -p \"$(dirname ${v.dest})\" && curl -fsSL \"${oci_objectstorage_preauthrequest.this[f].full_path}\" -o ${v.dest}"
+    ],
+    ["chown -R opc:opc /opt/apps"],
+  ))
 }
 
 data "oci_core_images" "oracle_linux" {
@@ -263,30 +253,30 @@ resource "oci_objectstorage_preauthrequest" "this" {
 
 moved {
   from = oci_objectstorage_object.caddyfile
-  to   = oci_objectstorage_object.this["caddyfile"]
+  to   = oci_objectstorage_object.this["caddy/Caddyfile"]
 }
 
 moved {
   from = oci_objectstorage_object.compose
-  to   = oci_objectstorage_object.this["compose"]
+  to   = oci_objectstorage_object.this["caddy/compose.yaml"]
 }
 
 moved {
   from = oci_objectstorage_object.dockerfile
-  to   = oci_objectstorage_object.this["dockerfile"]
+  to   = oci_objectstorage_object.this["caddy/Dockerfile"]
 }
 
 moved {
   from = oci_objectstorage_preauthrequest.caddyfile
-  to   = oci_objectstorage_preauthrequest.this["caddyfile"]
+  to   = oci_objectstorage_preauthrequest.this["caddy/Caddyfile"]
 }
 
 moved {
   from = oci_objectstorage_preauthrequest.compose
-  to   = oci_objectstorage_preauthrequest.this["compose"]
+  to   = oci_objectstorage_preauthrequest.this["caddy/compose.yaml"]
 }
 
 moved {
   from = oci_objectstorage_preauthrequest.dockerfile
-  to   = oci_objectstorage_preauthrequest.this["dockerfile"]
+  to   = oci_objectstorage_preauthrequest.this["caddy/Dockerfile"]
 }

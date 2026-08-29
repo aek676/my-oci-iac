@@ -20,6 +20,6 @@ systemctl enable --now docker
 
 usermod -aG docker opc
 
-mkdir -p /opt/app && chown opc:opc /opt/app
+mkdir -p /opt/apps && chown opc:opc /opt/apps
 
 echo "cloud-init done: docker ready" > /var/log/cloud-init-done.log

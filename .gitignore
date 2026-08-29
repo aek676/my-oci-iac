@@ -14,4 +14,4 @@ terraform.rc
 *.pem
 
 # App runtime secrets (Docker Compose)
-app/.env
+apps/*/.env
