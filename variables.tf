@@ -76,3 +76,14 @@ variable "bucket_versioning" {
   type    = string
   default = "Disabled"
 }
+
+variable "billing_alert_email" {
+  description = "Email que recibe las alertas de presupuesto (avisos de cobro). Defínela en el workspace de Terraform Cloud (no en el repo)."
+  type        = string
+}
+
+variable "budget_limit_usd" {
+  description = "Tope mensual del presupuesto OCI para disparar alertas. Valor bajO = avisa ante cualquier gasto."
+  type        = number
+  default     = 1
+}

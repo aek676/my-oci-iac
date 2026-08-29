@@ -4,6 +4,11 @@ resource "oci_core_vcn" "this" {
   display_name   = "my-oci-vcn"
   dns_label      = "myocivcn"
   is_ipv6enabled = false
+
+  freeform_tags = {
+    project = "my-oci-iac"
+    tier    = "always-free"
+  }
 }
 
 resource "oci_core_internet_gateway" "this" {
@@ -87,6 +92,11 @@ resource "oci_core_subnet" "public" {
   security_list_ids          = [oci_core_security_list.public.id]
   prohibit_public_ip_on_vnic = false
   prohibit_internet_ingress  = false
+
+  freeform_tags = {
+    project = "my-oci-iac"
+    tier    = "always-free"
+  }
 }
 
 data "oci_identity_availability_domain" "ad" {
@@ -185,6 +195,11 @@ resource "oci_core_instance" "this" {
   lifecycle {
     ignore_changes = [source_details[0].source_id]
   }
+
+  freeform_tags = {
+    project = "my-oci-iac"
+    tier    = "always-free"
+  }
 }
 
 data "oci_core_vnic_attachments" "this" {
@@ -201,6 +216,11 @@ resource "oci_core_public_ip" "this" {
   display_name   = "${var.vm_display_name}-reserved-ip"
   lifetime       = "RESERVED"
   private_ip_id  = data.oci_core_private_ips.this.private_ips[0].id
+
+  freeform_tags = {
+    project = "my-oci-iac"
+    tier    = "always-free"
+  }
 }
 
 resource "time_static" "par_expiry" {}
@@ -216,6 +236,11 @@ resource "oci_objectstorage_bucket" "this" {
   access_type    = "NoPublicAccess"
   versioning     = var.bucket_versioning
   storage_tier   = "Standard"
+
+  freeform_tags = {
+    project = "my-oci-iac"
+    tier    = "always-free"
+  }
 }
 
 resource "oci_objectstorage_object" "this" {
