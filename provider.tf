@@ -6,6 +6,10 @@ terraform {
       source  = "oracle/oci"
       version = "~> 8.0"
     }
+    time = {
+      source  = "hashicorp/time"
+      version = "~> 0.12"
+    }
   }
 }
 
