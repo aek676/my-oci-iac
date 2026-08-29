@@ -1,0 +1,26 @@
+# Copy to terraform.tfvars (gitignored) and fill in.
+# In TFC, set these as "Terraform variables" in workspace my-oci-iac (org aek676).
+# For OCI auth in Remote: DO NOT put creds here. Set in TFC as "Environment variables":
+# OCI_TENANCY_OCID, OCI_USER_OCID, OCI_FINGERPRINT, OCI_PRIVATE_KEY (PEM, sensitive), OCI_REGION.
+# The "oci" {} provider reads them automatically.
+tenancy_ocid     = "<your-tenancy-ocid>"
+compartment_ocid = "<your-tenancy-ocid>"
+region           = "eu-madrid-1"
+
+# Your public SSH key
+ssh_public_key = "<your-ssh-public-key>"
+
+# Always Free ARM VM: 1 OCPU / 6 GB
+vm_display_name = "my-oci-vm"
+vm_ocpus        = 1
+vm_memory_gbs   = 6
+boot_volume_gbs = 50
+
+# Networking
+vcn_cidr          = "10.0.0.0/16"
+subnet_cidr       = "10.0.0.0/24"
+ssh_allowed_cidr  = "0.0.0.0/0" # use your IP/32 to restrict port 22
+
+# Free Object Storage
+bucket_name       = "my-oci-bucket"
+bucket_versioning = "Disabled"

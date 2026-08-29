@@ -1,0 +1,17 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraformrc
+terraform.rc
+
+# TFC local
+.terraform/terraform.tfstate
+
+# Secrets / OCI
+*.pem
+
+# App runtime secrets (Docker Compose)
+app/.env

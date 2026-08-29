@@ -1,0 +1,24 @@
+services:
+  caddy:
+    build: ./caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      - DUCKDNS_DOMAIN
+      - DUCKDNS_TOKEN
+    restart: unless-stopped
+    networks:
+      - appnet
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  appnet:
+    name: appnet

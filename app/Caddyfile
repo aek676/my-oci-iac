@@ -1,0 +1,18 @@
+{
+    email tu-email@ejemplo.com
+}
+
+*.{$DUCKDNS_DOMAIN}, {$DUCKDNS_DOMAIN} {
+    tls {
+        dns duckdns {env.DUCKDNS_TOKEN}
+    }
+
+    @api host snapspli-api.{$DUCKDNS_DOMAIN}
+    handle @api {
+        reverse_proxy api:3000
+    }
+
+    handle {
+        respond "Not found" 404
+    }
+}
