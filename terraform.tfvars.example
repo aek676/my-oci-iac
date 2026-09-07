@@ -24,3 +24,7 @@ ssh_allowed_cidr  = "0.0.0.0/0" # use your IP/32 to restrict port 22
 # Free Object Storage
 bucket_name       = "my-oci-bucket"
 bucket_versioning = "Disabled"
+
+# DuckDNS (optional): keeps duckdns_domain pointed at the reserved public IP.
+# Set duckdns_token in TFC as a sensitive Terraform variable, NOT here.
+duckdns_domain = "tu-subdominio.duckdns.org"

@@ -87,3 +87,21 @@ variable "budget_limit_usd" {
   type        = number
   default     = 1
 }
+
+variable "duckdns_domain" {
+  description = "Full DuckDNS domain (e.g. myapp.duckdns.org). Same value as DUCKDNS_DOMAIN in apps/caddy/.env. Empty disables the DuckDNS update."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.duckdns_domain == "" || endswith(var.duckdns_domain, ".duckdns.org")
+    error_message = "duckdns_domain must be empty or end with .duckdns.org (e.g. myapp.duckdns.org)."
+  }
+}
+
+variable "duckdns_token" {
+  description = "DuckDNS API token. Set as a sensitive Terraform variable in the TFC workspace, never in the repo. Empty disables the DuckDNS update."
+  type        = string
+  default     = ""
+  sensitive   = true
+}

@@ -82,6 +82,7 @@ Key variables (see `variables.tf` and `terraform.tfvars.example` for all default
 | `bucket_name`        | `my-oci-bucket`      | Must be unique in the namespace.                        |
 | `ssh_allowed_cidr`   | `0.0.0.0/0`          | Restrict to your IP/32 to lock down port 22.            |
 | `availability_domain`| `null`               | Null = first available AD.                              |
+| `duckdns_domain`     | `""`                 | Optional. DuckDNS domain to point at the reserved IP.   |
 
 ## Outputs
 
@@ -99,6 +100,8 @@ The `apps/caddy/` directory contains the Caddy reverse proxy (deployed to `/opt/
    cp apps/caddy/.env.example apps/caddy/.env
    ```
    Set `DUCKDNS_DOMAIN` and `DUCKDNS_TOKEN`.
+
+   **DNS update from Terraform (optional, `duckdns.tf`):** set `duckdns_domain` (same value as `DUCKDNS_DOMAIN`) and `duckdns_token` (sensitive Terraform variable in the `my-oci-iac` workspace, same value as `DUCKDNS_TOKEN`) and every apply that creates or replaces the reserved IP pushes it to DuckDNS, so you never have to update it by hand after a `destroy`/`apply`. The subdomain itself must be created manually at [duckdns.org](https://www.duckdns.org); the API cannot create it. Leave `duckdns_token` empty to disable.
 
 2. On the VM, run the proxy from `/opt/apps/caddy`:
    ```bash
